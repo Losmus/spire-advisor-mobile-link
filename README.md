@@ -12,6 +12,11 @@
 
 ```text
 spire-advisor-mobile-link/
+├── AGENTS.md                       # AI 开发者接手必读：架构边界、红线约束、源码地图与真机调试命令
+├── CLAUDE.md                       # Claude Code 等工具自动引导入口（指向 AGENTS.md）
+├── docs/
+│   ├── ARCHITECTURE_AND_PROTOCOL.md # 双端数据流、TCP 二进制帧协议与 Sts2MobileLauncher 真机环境细节
+│   └── ROADMAP_AND_TASKS.md        # P0/P1/P2 任务拆解书（精确到待修改类/方法的设计蓝图与验收标准）
 ├── mod/                            # C# (.NET 9 / Godot 4) 客户端 Mod 源码（v1.9.0 基线）
 │   ├── src/                        # Entry, Config, Advisor, Decisions, Game, Net, Ui
 │   ├── HostSrc/                    # 公开状态编码器 ObsEncoder
