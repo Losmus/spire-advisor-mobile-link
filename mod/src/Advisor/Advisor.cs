@@ -249,8 +249,20 @@ public sealed class AdvisorLoop : IDisposable
         };
         _touchBar.AssistStepRequested = () =>
         {
-            bool ok = AssistTop();
-            Log.Info($"touch assist -> {(ok ? "ok" : "skipped")}");
+            bool ok = false;
+            ScanResult? scan = LastScan;
+            if (scan != null && scan.State == ScanState.Auto && scan.Decision != null && Assist != null
+                && scan.AutoIndex >= 0 && scan.AutoIndex < scan.Decision.Actions.Count)
+            {
+                Assist(scan.Decision, scan.AutoIndex);
+                ok = true;
+                Log.Info($"touch assist (auto idx={scan.AutoIndex}) -> ok");
+            }
+            else
+            {
+                ok = AssistTop();
+                Log.Info($"touch assist -> {(ok ? "ok" : "skipped")}");
+            }
         };
         _touchBar.ToggleAutoPlayRequested = () =>
         {
