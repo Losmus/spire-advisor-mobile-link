@@ -50,8 +50,21 @@ if (-not (Test-Path -LiteralPath $serverScript)) {
     throw "PC SpireAdvisor server script not found: $serverScript`nInstall SpireAdvisor on PC first."
 }
 
+$extraDirs = @()
 if ([string]::IsNullOrWhiteSpace($ModelsDir)) {
-    $ModelsDir = Join-Path $env:LOCALAPPDATA "SpireAdvisor\models"
+    $appDataModels = Join-Path $env:LOCALAPPDATA "SpireAdvisor\models"
+    $gameModModels = Join-Path $GameDir "mods\SpireAdvisor\models"
+    $hasAppDataPt = (Test-Path -LiteralPath $appDataModels) -and @(Get-ChildItem -LiteralPath $appDataModels -Filter "*.pt" -File -ErrorAction SilentlyContinue).Count -gt 0
+    $hasGameModPt = (Test-Path -LiteralPath $gameModModels) -and @(Get-ChildItem -LiteralPath $gameModModels -Filter "*.pt" -File -ErrorAction SilentlyContinue).Count -gt 0
+
+    if ($hasAppDataPt) {
+        $ModelsDir = $appDataModels
+        if ($hasGameModPt) { $extraDirs += $gameModModels }
+    } elseif ($hasGameModPt) {
+        $ModelsDir = $gameModModels
+    } else {
+        $ModelsDir = $appDataModels
+    }
 }
 
 $lanIps = Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue |
@@ -69,9 +82,17 @@ foreach ($ip in $lanIps) {
 }
 Write-Host "============================================================" -ForegroundColor Cyan
 
-& powershell -NoProfile -ExecutionPolicy Bypass -File $serverScript `
-    -Bind $Bind `
-    -Port $Port `
-    -Device $Device `
-    -ModelsDir $ModelsDir `
-    -VocabDir $vocabDir
+$launchArgs = @(
+    "-NoProfile",
+    "-ExecutionPolicy", "Bypass",
+    "-File", $serverScript,
+    "-Bind", $Bind,
+    "-Port", $Port,
+    "-Device", $Device,
+    "-ModelsDir", $ModelsDir,
+    "-VocabDir", $vocabDir
+)
+if ($extraDirs.Count -gt 0) {
+    $launchArgs += @("-ExtraModelsDirs", ($extraDirs -join [System.IO.Path]::PathSeparator))
+}
+& powershell @launchArgs
