@@ -51,12 +51,27 @@
       "autoplay_delay_menu_start_ms": 500,
       "autoplay_hover_clear_ms": 0,
       "autoplay_double_click_guard_ms": 500
+    },
+    {
+      "name": "零延迟",
+      "scan_interval_ms": 30,
+      "autoplay_delay_combat_card_ms": 50,
+      "autoplay_delay_combat_end_turn_ms": 50,
+      "autoplay_delay_map_ms": 50,
+      "autoplay_delay_macro_ms": 50,
+      "autoplay_delay_card_select_ms": 50,
+      "autoplay_delay_shop_open_ms": 600,
+      "autoplay_delay_auto_proceed_ms": 50,
+      "autoplay_delay_game_over_ms": 500,
+      "autoplay_delay_menu_start_ms": 500,
+      "autoplay_hover_clear_ms": 0,
+      "autoplay_double_click_guard_ms": 500
     }
   ],
   "background_keep_alive": true,
   "log_decisions": false,
   "dump_frames": false,
-  "hud_scale": 1.25,
+  "hud_scale": 1.5,
   "hud_x": -1,
   "hud_y": 132,
   "start_visible": true,
