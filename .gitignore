@@ -1,0 +1,22 @@
+# Build & package outputs
+mod/bin/
+mod/obj/
+dist/
+
+# Compile-time game reference DLLs (copy from your STS2 install; see mod/refs/README.md)
+mod/refs/*.dll
+
+# Model weights (stay on PC inference server)
+*.pt
+*.pth
+*.onnx
+*.safetensors
+
+# Local user configs, logs, dumps, OS noise
+*.log
+*.jsonl
+SpireAdvisor.config.json
+.DS_Store
+Thumbs.db
+.vs/
+.idea/
