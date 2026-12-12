@@ -34,8 +34,11 @@ public sealed class AdvisorLoop : IDisposable
     private readonly TopBarWinRate _topBarWinRate;
     private SettingsPanel _settings = null!;
     private MobileLinkPanel _mobileLink = null!;
+    private MobileTouchBar _touchBar = null!;
     private bool _lastLinkConnected;
     private string _lastLinkEndpoint = "";
+    private bool _lastTouchHighlight;
+    private bool _lastTouchAuto;
     private Highlighter _marks = null!;
     private bool _pendingUiRebuild;
     private readonly AutoPlay _autoPlay;
@@ -229,9 +232,44 @@ public sealed class AdvisorLoop : IDisposable
             ConnectionStatus(null);
             Render();
         };
-        _hud.OpenMobileLink = () => _mobileLink.Toggle();
         _mobileLink.SetConnectionStatus(_client.Connected, _client.Host, _client.Port, _client.Status);
-        _hud.SetMobileLinkState(_client.Connected, $"{_client.Host}:{_client.Port}");
+
+        _touchBar = new MobileTouchBar(_hud, _cfg.HudScale);
+        _touchBar.OpenMobileLinkRequested = () => _mobileLink.Toggle();
+        _touchBar.SyncLinkState(_client.Connected, $"{_client.Host}:{_client.Port}");
+        _touchBar.ToggleHighlightRequested = () =>
+        {
+            _cfg.HighlightEnabled = !_cfg.HighlightEnabled;
+            _marks.Enabled = _cfg.HighlightEnabled;
+            _lastMarked = -1;
+            try { _cfg.Save(_configPath); } catch { }
+            _settings.RefreshFromConfig();
+            _touchBar.SyncState(_cfg.HighlightEnabled, _autoPlay.Enabled);
+            Render();
+        };
+        _touchBar.AssistStepRequested = () =>
+        {
+            bool ok = AssistTop();
+            Log.Info($"touch assist -> {(ok ? "ok" : "skipped")}");
+        };
+        _touchBar.ToggleAutoPlayRequested = () =>
+        {
+            _autoPlay.Enabled = !_autoPlay.Enabled;
+            _autoPlay.ResetPending();
+            _autoPlayWarning = "";
+            _autoPlayMismatchPaused = _autoPlay.Enabled && IsSevereCharacterMismatch();
+            RefreshBackgroundGuard();
+            Log.Info("touch auto-play -> " + (_autoPlay.Enabled ? "ON" : "OFF") + (_autoPlayMismatchPaused ? " (paused: mismatch)" : ""));
+            UpdateHeaderModel();
+            UpdateMismatchWarning();
+            _settings.RefreshFromConfig();
+            _touchBar.SyncState(_cfg.HighlightEnabled, _autoPlay.Enabled);
+            ConnectionStatus(null);
+            Render();
+        };
+        _lastTouchHighlight = _cfg.HighlightEnabled;
+        _lastTouchAuto = _autoPlay.Enabled;
+        _touchBar.SyncState(_lastTouchHighlight, _lastTouchAuto);
         _hud.OpenSettings = () => _settings.Toggle();
         _hud.DetailToggled = () => Render();
         _hud.CollapsedChanged = collapsed =>
@@ -265,6 +303,7 @@ public sealed class AdvisorLoop : IDisposable
         Labels.Detect(_cfg.Language);
         Entry.EnsureFontsForCurrentLanguage();
 
+        try { _touchBar.Dispose(); } catch { }
         try { _mobileLink.Dispose(); } catch { }
         try { _settings.Dispose(); } catch { }
         try { _hud.Dispose(); } catch { }
@@ -311,6 +350,7 @@ public sealed class AdvisorLoop : IDisposable
 
     public void Dispose()
     {
+        try { _touchBar.Dispose(); } catch { }
         try { _mobileLink.Dispose(); } catch { }
         try { _settings.Dispose(); } catch { }
         try { _hud.Dispose(); } catch { }
@@ -397,6 +437,12 @@ public sealed class AdvisorLoop : IDisposable
                 _lastLinkConnected = curConnected;
                 _lastLinkEndpoint = curEndpoint;
                 ConnectionStatus(null);
+            }
+            if (_cfg.HighlightEnabled != _lastTouchHighlight || _autoPlay.Enabled != _lastTouchAuto)
+            {
+                _lastTouchHighlight = _cfg.HighlightEnabled;
+                _lastTouchAuto = _autoPlay.Enabled;
+                _touchBar.SyncState(_lastTouchHighlight, _lastTouchAuto);
             }
             bool mismatchPaused = _autoPlay.Enabled && IsSevereCharacterMismatch();
             if (mismatchPaused != _autoPlayMismatchPaused)
@@ -1477,7 +1523,7 @@ public sealed class AdvisorLoop : IDisposable
         if (_client.Connected)
         {
             _mobileLink.SetConnectionStatus(true, _client.Host, _client.Port);
-            _hud.SetMobileLinkState(true, $"{_client.Host}:{_client.Port}");
+            _touchBar.SyncLinkState(true, $"{_client.Host}:{_client.Port}");
             _hud.SetQuickActions(null);
             string? status = busy;
             if (string.IsNullOrEmpty(status))
@@ -1496,7 +1542,7 @@ public sealed class AdvisorLoop : IDisposable
 
         bool zh = Labels.Chinese;
         _mobileLink.SetConnectionStatus(_client.Connected, _client.Host, _client.Port, _client.Status);
-        _hud.SetMobileLinkState(_client.Connected, $"{_client.Host}:{_client.Port}");
+        _touchBar.SyncLinkState(_client.Connected, $"{_client.Host}:{_client.Port}");
         ManagedServer? srv = _server;
         if (srv == null || OperatingSystem.IsAndroid() || !_cfg.AutoManageServer)
         {

@@ -60,8 +60,7 @@ public sealed class Hud : IDisposable
     private readonly Label _miniWin;
     private readonly Button _miniExpandBtn;
     private readonly Button _miniSettingsBtn;
-    private readonly Button _miniLinkBtn;
-    private readonly Button _linkBtn;
+    private Control? _miniTouchRow;
 
     private readonly Label _title;
     private readonly Label _versionTag;
@@ -111,9 +110,6 @@ public sealed class Hud : IDisposable
 
     /// <summary>Called when the user clicks the HUD header's Settings button.</summary>
     public Action? OpenSettings;
-
-    /// <summary>Called when the user clicks the far-left 🔗 Mobile Link icon.</summary>
-    public Action? OpenMobileLink;
 
     /// <summary>Called when the user clicks the HUD header's Details button.</summary>
     public Action? DetailToggled;
@@ -168,8 +164,6 @@ public sealed class Hud : IDisposable
         _miniBar.AddThemeConstantOverride("separation", (int)(8 * _scale));
         outer.AddChild(_miniBar);
 
-        _miniLinkBtn = MakeHeaderButton(_miniBar, "LAN");
-        _miniLinkBtn.Pressed += () => OpenMobileLink?.Invoke();
         MakeLabel(_miniBar, $"◆ v{Entry.Version}", 14, accent, bold: true);
         if (Entry.IsBetaVersion)
         {
@@ -187,8 +181,6 @@ public sealed class Hud : IDisposable
         outer.AddChild(_expandedRoot);
 
         HBoxContainer head = Row(_expandedRoot, 6);
-        _linkBtn = MakeHeaderButton(head, "LAN");
-        _linkBtn.Pressed += () => OpenMobileLink?.Invoke();
         _title = MakeLabel(head, "◆ SpireAdvisor", 17, accent, bold: true);
         _versionTag = MakeLabel(head, "v" + Entry.Version, 12, accentDim, bold: true);
         if (Entry.IsBetaVersion)
@@ -360,16 +352,19 @@ public sealed class Hud : IDisposable
         }
     }
 
-    public void SetMobileLinkState(bool connected, string tooltip)
+    public void AttachMobileTouchControls(Control expandedBar, Control miniRow)
     {
-        Color fg = connected ? Good : Mid;
-        foreach (Button b in new[] { _linkBtn, _miniLinkBtn })
-        {
-            b.Text = connected ? "LAN ●" : "LAN ○";
-            b.TooltipText = tooltip;
-            b.AddThemeColorOverride("font_color", fg);
-            b.AddThemeStyleboxOverride("normal", connected ? _headerBtnActive : _headerBtnNormal);
-        }
+        // Row 2 of expanded HUD (immediately below header, so position never jumps as action rows change).
+        _expandedRoot.AddChild(expandedBar);
+        _expandedRoot.MoveChild(expandedBar, 1);
+
+        // Row 2 of collapsed mini-pill (immediately below mini-bar).
+        Control outer = (Control)_miniBar.GetParent();
+        outer.AddChild(miniRow);
+        outer.MoveChild(miniRow, _miniBar.GetIndex() + 1);
+        _miniTouchRow = miniRow;
+        _miniTouchRow.Visible = Collapsed;
+        ResetSize();
     }
 
     public void SetKeysHint(string detail, string toggle, string settings = "F11")
@@ -469,6 +464,10 @@ public sealed class Hud : IDisposable
         Collapsed = collapsed;
         _expandedRoot.Visible = !collapsed;
         _miniBar.Visible = collapsed;
+        if (_miniTouchRow != null)
+        {
+            _miniTouchRow.Visible = collapsed;
+        }
         ApplyPanelMinWidth(GetViewportSize(_panel));
         ResetSize();
         if (notify)
@@ -615,6 +614,31 @@ public sealed class Hud : IDisposable
         {
             Vector2 vp = GetViewportSize(_panel);
             Vector2 p = mm.GlobalPosition - _dragOffset;
+            p.X = Math.Clamp(p.X, 0, Math.Max(0, vp.X - _panel.Size.X));
+            p.Y = Math.Clamp(p.Y, 0, Math.Max(0, vp.Y - 40));
+            _panel.Position = p;
+            _panel.AcceptEvent();
+        }
+        else if (e is InputEventScreenTouch st)
+        {
+            Vector2 globalPos = _panel.GlobalPosition + st.Position;
+            if (st.Pressed)
+            {
+                _dragging = true;
+                _dragOffset = globalPos - _panel.Position;
+            }
+            else if (_dragging)
+            {
+                _dragging = false;
+                Moved?.Invoke(_panel.Position);
+            }
+            _panel.AcceptEvent();
+        }
+        else if (e is InputEventScreenDrag sd && _dragging)
+        {
+            Vector2 globalPos = _panel.GlobalPosition + sd.Position;
+            Vector2 vp = GetViewportSize(_panel);
+            Vector2 p = globalPos - _dragOffset;
             p.X = Math.Clamp(p.X, 0, Math.Max(0, vp.X - _panel.Size.X));
             p.Y = Math.Clamp(p.Y, 0, Math.Max(0, vp.Y - 40));
             _panel.Position = p;
