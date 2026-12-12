@@ -14,7 +14,7 @@ namespace SpireAdvisor.MobileLink;
 /// </summary>
 public sealed class MobileLinkPanel : IDisposable
 {
-    private const int DefaultMobilePort = 47811;
+    private const int DefaultMobilePort = MobileLinkDefaults.DefaultServerPort;
     private readonly Config _cfg;
     private readonly string _configPath;
     private readonly float _scale;

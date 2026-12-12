@@ -55,8 +55,8 @@ public sealed class CustomSpeedPreset
 public sealed class Config
 {
     [JsonPropertyName("server_host")] public string ServerHost { get; set; } = "127.0.0.1";
-    [JsonPropertyName("server_port")] public int ServerPort { get; set; } = 47811;
-    [JsonPropertyName("auto_manage_server")] public bool AutoManageServer { get; set; } = false;
+    [JsonPropertyName("server_port")] public int ServerPort { get; set; } = 47800;
+    [JsonPropertyName("auto_manage_server")] public bool AutoManageServer { get; set; } = true;
     [JsonPropertyName("models_dir")] public string ModelsDir { get; set; } = "";
     [JsonPropertyName("selected_model")] public string SelectedModel { get; set; } = "auto";
     [JsonPropertyName("server_device")] public string ServerDevice { get; set; } = "auto";
@@ -105,7 +105,7 @@ public sealed class Config
     // ---- Diagnostics & HUD Appearance ----
     [JsonPropertyName("log_decisions")] public bool LogDecisions { get; set; } = false;
     [JsonPropertyName("dump_frames")] public bool DumpFrames { get; set; } = false;
-    [JsonPropertyName("hud_scale")] public float HudScale { get; set; } = 1.5f;
+    [JsonPropertyName("hud_scale")] public float HudScale { get; set; } = 1.0f;
     [JsonPropertyName("hud_x")] public float HudX { get; set; } = -1;
     [JsonPropertyName("hud_y")] public float HudY { get; set; } = 132;
     [JsonPropertyName("start_visible")] public bool StartVisible { get; set; } = true;
@@ -225,7 +225,7 @@ public sealed class Config
     public void ClampTimings()
     {
         ServerHost = string.IsNullOrWhiteSpace(ServerHost) ? "127.0.0.1" : ServerHost.Trim();
-        ServerPort = ServerPort is >= 1 and <= 65535 ? ServerPort : 47811;
+        ServerPort = ServerPort is >= 1 and <= 65535 ? ServerPort : MobileLink.MobileLinkDefaults.DefaultServerPort;
         if (OperatingSystem.IsAndroid())
         {
             AutoManageServer = false;
@@ -310,6 +310,7 @@ public sealed class Config
         if (!File.Exists(path))
         {
             Config c = new Config();
+            MobileLink.MobileLinkDefaults.Apply(c);
             c.Save(path);
             return c;
         }

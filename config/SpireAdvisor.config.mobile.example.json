@@ -6,10 +6,10 @@
   "selected_model": "auto",
   "server_device": "auto",
   "server_python": "",
-  "language": "zh",
+  "language": "auto",
   "scan_interval_ms": 100,
-  "top_n": 5,
-  "top_p": 0.95,
+  "top_n": 8,
+  "top_p": 1.0,
   "show_combat_extra_rows": true,
   "highlight_key": "F6",
   "detail_key": "F7",
@@ -46,5 +46,5 @@
   "start_visible": true,
   "start_detailed": false,
   "hud_collapsed": false,
-  "show_topbar_winrate": true
+  "show_topbar_winrate": false
 }
