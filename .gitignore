@@ -20,3 +20,6 @@ SpireAdvisor.config.json
 Thumbs.db
 .vs/
 .idea/
+
+# Local private notes / plans (not published)
+plan/

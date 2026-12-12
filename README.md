@@ -79,6 +79,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\start_pc_lan_server.ps1
 - [x] **未连接状态防误会提示**：未连上电脑时明确提示 AI 运行在 PC 端，并提供配置 IP / 自动搜索 / 立即重连快捷按钮
 - [x] **固定第二行触控工具栏**：独立 `MobileTouchBar.cs`，在展开与折叠态下均固定于第二行（`LAN ●/○`、`高亮 ●/○`、`自动 ●/○` 严格二态 + 实心 `单步` 主按钮），补齐原生触控拖拽与 `ScanState.Auto` 搜刮界面 `单步` 执行
 - [x] **独立 Mod ID 与防火墙提示**：`SpireAdvisorMobileLink` 避免双端同装冲突，`start_pc_lan_server.ps1` 增加端口占用预检与 Windows 防火墙入站提示
+- [ ] **远程服务器模式（规划中）**：计划支持连接远程推理服务器，方便脱离局域网使用
 - [ ] **词表资源内嵌兜底（按需）**：若未来出现从内存加载 DLL 的安卓加载器，再为 `vocab/*.json` 增加内嵌资源回退
 
 ---
