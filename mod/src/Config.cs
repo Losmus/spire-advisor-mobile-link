@@ -97,25 +97,7 @@ public sealed class Config
     [JsonPropertyName("autoplay_delay_menu_start_ms")] public int AutoplayDelayMenuStartMs { get; set; } = 2500;
     [JsonPropertyName("autoplay_hover_clear_ms")] public int AutoplayHoverClearMs { get; set; } = 1000;
     [JsonPropertyName("autoplay_double_click_guard_ms")] public int AutoplayDoubleClickGuardMs { get; set; } = 3500;
-    [JsonPropertyName("custom_speed_presets")] public List<CustomSpeedPreset> CustomSpeedPresets { get; set; } = new List<CustomSpeedPreset>
-    {
-        new CustomSpeedPreset
-        {
-            Name = "零延迟",
-            ScanIntervalMs = 30,
-            AutoplayDelayCombatCardMs = 50,
-            AutoplayDelayCombatEndTurnMs = 50,
-            AutoplayDelayMapMs = 50,
-            AutoplayDelayMacroMs = 50,
-            AutoplayDelayCardSelectMs = 50,
-            AutoplayDelayShopOpenMs = 600,
-            AutoplayDelayAutoProceedMs = 50,
-            AutoplayDelayGameOverMs = 500,
-            AutoplayDelayMenuStartMs = 500,
-            AutoplayHoverClearMs = 0,
-            AutoplayDoubleClickGuardMs = 500,
-        },
-    };
+    [JsonPropertyName("custom_speed_presets")] public List<CustomSpeedPreset> CustomSpeedPresets { get; set; } = new List<CustomSpeedPreset>();
 
     // Keep full FPS & background audio only while Auto-Play is active (never mutates game save prefs).
     [JsonPropertyName("background_keep_alive")] public bool BackgroundKeepAlive { get; set; } = true;

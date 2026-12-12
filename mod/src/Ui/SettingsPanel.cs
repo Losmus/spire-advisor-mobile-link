@@ -195,6 +195,9 @@ public sealed class SettingsPanel : IDisposable
         Label presetTitle = MakeLabel(presetRow, zh ? "节奏预设:" : "Presets:", 13, accent, bold: true);
         presetTitle.CustomMinimumSize = new Vector2(68 * _scale, 0);
 
+        AddPresetButton(presetRow, zh ? "零延迟" : "Zero Delay",
+            combat: 50, endTurn: 50, cardSel: 50, map: 50, macro: 50, shopOpen: 600, autoProc: 50, gameOver: 500, menuStart: 500,
+            scanInterval: 30, hoverClear: 0, doubleClickGuard: 500);
         AddPresetButton(presetRow, zh ? "极速" : "Fast",
             combat: 280, endTurn: 350, cardSel: 450, map: 900, macro: 700, shopOpen: 600, autoProc: 250, gameOver: 2500, menuStart: 1500);
         AddPresetButton(presetRow, zh ? "标准 (默认)" : "Standard",
@@ -1168,12 +1171,16 @@ public sealed class SettingsPanel : IDisposable
         int shopOpen,
         int autoProc,
         int gameOver,
-        int menuStart)
+        int menuStart,
+        int? scanInterval = null,
+        int? hoverClear = null,
+        int? doubleClickGuard = null)
     {
         Color accent = Hud.ThemeAccent;
         Button b = MakeButton(parent, label, 12, new Color(accent, 0.10f), new Color(accent, 0.45f), Hud.Cream);
         b.Pressed += () =>
         {
+            if (scanInterval.HasValue) _cfg.ScanIntervalMs = scanInterval.Value;
             _cfg.AutoplayDelayCombatCardMs = combat;
             _cfg.AutoplayDelayCombatEndTurnMs = endTurn;
             _cfg.AutoplayDelayCardSelectMs = cardSel;
@@ -1183,6 +1190,8 @@ public sealed class SettingsPanel : IDisposable
             _cfg.AutoplayDelayAutoProceedMs = autoProc;
             _cfg.AutoplayDelayGameOverMs = gameOver;
             _cfg.AutoplayDelayMenuStartMs = menuStart;
+            if (hoverClear.HasValue) _cfg.AutoplayHoverClearMs = hoverClear.Value;
+            if (doubleClickGuard.HasValue) _cfg.AutoplayDoubleClickGuardMs = doubleClickGuard.Value;
             _cfg.ClampTimings();
             RefreshFromConfig();
             NotifyChanged(immediateSave: true);
