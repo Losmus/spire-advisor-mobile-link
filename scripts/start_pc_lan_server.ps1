@@ -131,5 +131,21 @@ $launchArgs = @(
 if ($extraDirs.Count -gt 0) {
     $launchArgs += @("-ExtraModelsDirs", ($extraDirs -join [System.IO.Path]::PathSeparator))
 }
-& powershell @launchArgs
+$readyShown = $false
+$prevEap = $ErrorActionPreference
+$ErrorActionPreference = "Continue"
+try {
+    & powershell @launchArgs 2>&1 | ForEach-Object {
+        $line = "$_"
+        Write-Host $line
+        if (-not $readyShown -and $line -match '\[SA_STAGE\]\s+READY') {
+            $readyShown = $true
+            Write-Host ""
+            Write-Host "服务启动成功！请勿关闭本窗口，并保持电脑不休眠；现在可在手机端「LAN -> 自动搜索电脑」连接。" -ForegroundColor Green
+            Write-Host ""
+        }
+    }
+} finally {
+    $ErrorActionPreference = $prevEap
+}
 exit $LASTEXITCODE
