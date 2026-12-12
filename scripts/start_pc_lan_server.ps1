@@ -1,4 +1,4 @@
-<#
+﻿<#
 Start the PC SpireAdvisor Python TCP inference server bound to 0.0.0.0:47800 for LAN mobile connections.
 Reuses the server and .pt models already installed by SpireAdvisor on this PC.
 
@@ -47,7 +47,10 @@ if ([string]::IsNullOrWhiteSpace($GameDir)) {
 $serverScript = Join-Path $GameDir "mods\SpireAdvisor\server\start_server.ps1"
 $vocabDir = Join-Path $GameDir "mods\SpireAdvisor\vocab"
 if (-not (Test-Path -LiteralPath $serverScript)) {
-    throw "PC SpireAdvisor server script not found: $serverScript`nInstall SpireAdvisor on PC first."
+    Write-Host "未找到 PC 版 SpireAdvisor 服务端脚本 / PC SpireAdvisor server script not found:" -ForegroundColor Red
+    Write-Host "  $serverScript" -ForegroundColor Red
+    Write-Host "请先在电脑端安装 SpireAdvisor: https://github.com/YuuLuo/spire-advisor" -ForegroundColor Yellow
+    exit 1
 }
 
 $extraDirs = @()
@@ -63,8 +66,18 @@ if ([string]::IsNullOrWhiteSpace($ModelsDir)) {
     } elseif ($hasGameModPt) {
         $ModelsDir = $gameModModels
     } else {
-        $ModelsDir = $appDataModels
+        Write-Host "未找到任何 SpireNet 模型权重 (.pt) / No SpireNet .pt model weights found." -ForegroundColor Red
+        Write-Host "已检查以下目录 / Checked directories:" -ForegroundColor Yellow
+        Write-Host "  - $appDataModels" -ForegroundColor Yellow
+        Write-Host "  - $gameModModels" -ForegroundColor Yellow
+        Write-Host "请先下载 SpireNet 权重 (.pt) 放入上述任一目录后重试 / Download .pt weights from:" -ForegroundColor Yellow
+        Write-Host "  https://github.com/YuuLuo/spirenet/releases" -ForegroundColor Cyan
+        exit 1
     }
+} elseif (-not (Test-Path -LiteralPath $ModelsDir) -or @(Get-ChildItem -LiteralPath $ModelsDir -Filter "*.pt" -File -ErrorAction SilentlyContinue).Count -eq 0) {
+    Write-Host "指定的模型目录中未找到 .pt 权重文件 / No .pt weights found in: $ModelsDir" -ForegroundColor Red
+    Write-Host "请放入 SpireNet (.pt) 权重文件后重试: https://github.com/YuuLuo/spirenet/releases" -ForegroundColor Yellow
+    exit 1
 }
 
 $lanIps = Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue |
