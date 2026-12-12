@@ -25,7 +25,7 @@ public sealed class Request
 /// </summary>
 public sealed class AdvisorClient : IDisposable
 {
-    private readonly string _host;
+    private string _host;
     private int _port;
     private readonly Thread _thread;
     private readonly object _lock = new object();
@@ -44,6 +44,7 @@ public sealed class AdvisorClient : IDisposable
     private int _disposed;
 
     public volatile bool Connected;
+    public string Host => Volatile.Read(ref _host);
     public int Port => Volatile.Read(ref _port);
     public int ConnectGeneration => Volatile.Read(ref _connectGeneration);
     public volatile string Status = "";
@@ -55,7 +56,7 @@ public sealed class AdvisorClient : IDisposable
 
     public AdvisorClient(string host, int port)
     {
-        _host = host;
+        _host = string.IsNullOrWhiteSpace(host) ? "127.0.0.1" : host.Trim();
         _port = port;
         _thread = new Thread(Run) { IsBackground = true, Name = "SpireAdvisor.net" };
         _thread.Start();
@@ -83,6 +84,27 @@ public sealed class AdvisorClient : IDisposable
             }
         }
         try { _wake.Set(); } catch (ObjectDisposedException) { }
+    }
+
+    /// <summary>Updates the target host and port live (e.g., from in-game Settings) and reconnects immediately.</summary>
+    public void SetEndpoint(string host, int port)
+    {
+        if (string.IsNullOrWhiteSpace(host) || port is < 1 or > 65535) return;
+        string normalized = host.Trim();
+        string prevHost = Interlocked.Exchange(ref _host, normalized);
+        int prevPort = Interlocked.Exchange(ref _port, port);
+        if (string.Equals(prevHost, normalized, StringComparison.OrdinalIgnoreCase) && prevPort == port)
+        {
+            WakeReconnect();
+            return;
+        }
+        TcpClient? tcp;
+        lock (_lock)
+        {
+            tcp = _activeTcp;
+        }
+        try { tcp?.Close(); } catch { }
+        WakeReconnect();
     }
 
     /// <summary>Updates the target port (e.g., when ManagedServer picks a fallback port) and reconnects immediately.</summary>
@@ -141,10 +163,11 @@ public sealed class AdvisorClient : IDisposable
         {
             try
             {
+                string host = Volatile.Read(ref _host);
                 int port = Volatile.Read(ref _port);
-                if (string.IsNullOrWhiteSpace(_host) || port <= 0 || port > 65535)
+                if (string.IsNullOrWhiteSpace(host) || port <= 0 || port > 65535)
                 {
-                    throw new InvalidDataException($"invalid server endpoint '{_host}:{port}'");
+                    throw new InvalidDataException($"invalid server endpoint '{host}:{port}'");
                 }
 
                 using TcpClient tcp = new TcpClient { NoDelay = true };
@@ -157,7 +180,7 @@ public sealed class AdvisorClient : IDisposable
                 {
                     using CancellationTokenSource connectCts = CancellationTokenSource.CreateLinkedTokenSource(_disposeCts.Token);
                     connectCts.CancelAfter(5000);
-                    tcp.ConnectAsync(_host.Trim(), port, connectCts.Token).AsTask().GetAwaiter().GetResult();
+                    tcp.ConnectAsync(host, port, connectCts.Token).AsTask().GetAwaiter().GetResult();
 
                     using NetworkStream s = tcp.GetStream();
                     s.ReadTimeout = 90000;
@@ -172,7 +195,7 @@ public sealed class AdvisorClient : IDisposable
                     string? serverTag = hello["server"] is JsonValue sv && sv.TryGetValue(out string? st) ? st : null;
                     if (string.IsNullOrEmpty(serverTag) || !serverTag.StartsWith("advisor/", StringComparison.OrdinalIgnoreCase))
                     {
-                        throw new InvalidDataException($"unexpected non-advisor service on {_host}:{port}");
+                        throw new InvalidDataException($"unexpected non-advisor service on {host}:{port}");
                     }
 
                     // Discard stale pre-connect inference and control requests so CheckReconnect() always

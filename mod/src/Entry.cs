@@ -70,10 +70,18 @@ public static class Entry
             }
             Log.Info($"SpireAdvisor {Version} init: mod dir {ModDir}, data dir {dataDir}, config {configPath}, server {Config.ServerHost}:{Config.ServerPort}, autoManage={Config.AutoManageServer}");
 
-            // Start the managed local Python server early in the background so it warms up while the game boots.
-            Server = new ManagedServer(Config, ModDir, dataDir);
-            AppDomain.CurrentDomain.ProcessExit += (_, _) => Shutdown();
-            Server.Start();
+            // On desktop, start the managed local Python server early in the background.
+            // On Android (Mobile Link), inference always runs remotely on a PC over LAN.
+            if (!OperatingSystem.IsAndroid() && Config.AutoManageServer)
+            {
+                Server = new ManagedServer(Config, ModDir, dataDir);
+                AppDomain.CurrentDomain.ProcessExit += (_, _) => Shutdown();
+                Server.Start();
+            }
+            else
+            {
+                AppDomain.CurrentDomain.ProcessExit += (_, _) => Shutdown();
+            }
 
             Harmony h = new Harmony("yuuluo.spireadvisor");
             TryInstallPatch("SelectionCapture", () => SelectionCapture.Install(h));

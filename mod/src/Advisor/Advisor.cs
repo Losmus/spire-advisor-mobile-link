@@ -9,6 +9,7 @@ using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Runs;
 using SpireAdvisor.Decisions;
 using SpireAdvisor.Game;
+using SpireAdvisor.MobileLink;
 using SpireAdvisor.Net;
 using SpireAdvisor.Ui;
 using SpireHost.Driver;
@@ -32,6 +33,7 @@ public sealed class AdvisorLoop : IDisposable
     private Hud _hud = null!;
     private readonly TopBarWinRate _topBarWinRate;
     private SettingsPanel _settings = null!;
+    private MobileLinkPanel _mobileLink = null!;
     private Highlighter _marks = null!;
     private bool _pendingUiRebuild;
     private readonly AutoPlay _autoPlay;
@@ -212,6 +214,22 @@ public sealed class AdvisorLoop : IDisposable
         };
         _settings.SelectModelRequested = RequestSelectModel;
         _settings.RefreshModelsRequested = () => RequestListModels(refresh: true);
+        _mobileLink = new MobileLinkPanel(_root, _cfg, _configPath, _cfg.HudScale);
+        _mobileLink.EndpointChangeRequested = (host, port) =>
+        {
+            _client.SetEndpoint(host, port);
+            ConnectionStatus(null);
+            Render();
+        };
+        _mobileLink.ReconnectRequested = () =>
+        {
+            _client.WakeReconnect();
+            ConnectionStatus(null);
+            Render();
+        };
+        _hud.OpenMobileLink = () => _mobileLink.Toggle();
+        _mobileLink.SetConnectionStatus(_client.Connected, _client.Host, _client.Port, _client.Status);
+        _hud.SetMobileLinkState(_client.Connected, $"{_client.Host}:{_client.Port}");
         _hud.OpenSettings = () => _settings.Toggle();
         _hud.DetailToggled = () => Render();
         _hud.CollapsedChanged = collapsed =>
@@ -245,6 +263,7 @@ public sealed class AdvisorLoop : IDisposable
         Labels.Detect(_cfg.Language);
         Entry.EnsureFontsForCurrentLanguage();
 
+        try { _mobileLink.Dispose(); } catch { }
         try { _settings.Dispose(); } catch { }
         try { _hud.Dispose(); } catch { }
         try { _marks.Dispose(); } catch { }
@@ -290,6 +309,7 @@ public sealed class AdvisorLoop : IDisposable
 
     public void Dispose()
     {
+        try { _mobileLink.Dispose(); } catch { }
         try { _settings.Dispose(); } catch { }
         try { _hud.Dispose(); } catch { }
         try { _marks.Dispose(); } catch { }
@@ -367,6 +387,7 @@ public sealed class AdvisorLoop : IDisposable
             }
             _lastFrameMs = now;
             _settings.Tick(now);
+            _mobileLink.Tick(now);
             bool mismatchPaused = _autoPlay.Enabled && IsSevereCharacterMismatch();
             if (mismatchPaused != _autoPlayMismatchPaused)
             {
@@ -1445,6 +1466,8 @@ public sealed class AdvisorLoop : IDisposable
     {
         if (_client.Connected)
         {
+            _mobileLink.SetConnectionStatus(true, _client.Host, _client.Port);
+            _hud.SetMobileLinkState(true, $"{_client.Host}:{_client.Port}");
             _hud.SetQuickActions(null);
             string? status = busy;
             if (string.IsNullOrEmpty(status))
@@ -1462,11 +1485,34 @@ public sealed class AdvisorLoop : IDisposable
         }
 
         bool zh = Labels.Chinese;
+        _mobileLink.SetConnectionStatus(_client.Connected, _client.Host, _client.Port, _client.Status);
+        _hud.SetMobileLinkState(_client.Connected, $"{_client.Host}:{_client.Port}");
         ManagedServer? srv = _server;
-        if (srv == null)
+        if (srv == null || OperatingSystem.IsAndroid() || !_cfg.AutoManageServer)
         {
-            _hud.SetQuickActions(null);
-            _hud.SetStatus((zh ? "未连接推理服务（自动重连中）" : "inference server not connected (retrying) ") + _cfg.ServerHost + ":" + _client.Port);
+            string host = (_cfg.ServerHost ?? "").Trim();
+            bool isLoopback = string.IsNullOrEmpty(host)
+                || string.Equals(host, "127.0.0.1", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(host, "localhost", StringComparison.OrdinalIgnoreCase);
+
+            if (isLoopback)
+            {
+                _hud.SetStatus(zh
+                    ? "未配置电脑算力端：本 Mod 不在手机本地运行 AI，请在电脑启动服务端并点击「LAN 配置电脑 IP」"
+                    : "PC server not configured: AI runs on your PC over LAN. Start the PC server and tap 'LAN Server IP'");
+            }
+            else
+            {
+                _hud.SetStatus(zh
+                    ? $"正在连接电脑算力端 ({host}:{_client.Port})… 请确认电脑已启动局域网服务且处于同一 Wi-Fi"
+                    : $"Connecting to PC server ({host}:{_client.Port})… Ensure PC LAN server is running on the same Wi-Fi");
+            }
+
+            _hud.SetQuickActions(new (string, Action)[]
+            {
+                (zh ? "LAN 配置电脑 IP" : "LAN Server IP", () => _mobileLink.Show()),
+                (zh ? "立即重连" : "Reconnect", () => _client.WakeReconnect()),
+            });
             return;
         }
 

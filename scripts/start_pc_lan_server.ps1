@@ -82,6 +82,15 @@ foreach ($ip in $lanIps) {
 }
 Write-Host "============================================================" -ForegroundColor Cyan
 
+$existing = Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1
+if ($existing) {
+    $proc = Get-Process -Id $existing.OwningProcess -ErrorAction SilentlyContinue
+    $procName = if ($proc) { $proc.ProcessName } else { "unknown" }
+    Write-Host ("Port {0} is already in use by PID {1} ({2})." -f $Port, $existing.OwningProcess, $procName) -ForegroundColor Yellow
+    Write-Host "SpireAdvisor LAN server may already be running in another window. Close it first if you want to restart." -ForegroundColor Yellow
+    exit 1
+}
+
 $launchArgs = @(
     "-NoProfile",
     "-ExecutionPolicy", "Bypass",
@@ -96,3 +105,4 @@ if ($extraDirs.Count -gt 0) {
     $launchArgs += @("-ExtraModelsDirs", ($extraDirs -join [System.IO.Path]::PathSeparator))
 }
 & powershell @launchArgs
+exit $LASTEXITCODE
