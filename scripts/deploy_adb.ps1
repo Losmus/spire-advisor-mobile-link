@@ -55,8 +55,8 @@ try {
     & $AdbPath shell "rm -f /data/local/tmp/SpireAdvisor-Mobile-LAN.zip"
 
     $remoteZip = "/data/user/0/$Package/files/automation/inbox/$runImport/SpireAdvisor-Mobile-LAN.zip"
-    Write-Host "Importing SpireAdvisor into Sts2MobileLauncher ($Package)..."
-    & $AdbPath shell "am start -W -n $Package/com.godot.game.DebugAutomationActivity --es token $token --es run_id $runImport --es command configure --es mod_paths $remoteZip --es mods_enabled true --es mods_enable SpireAdvisor --es open_settings true" | Out-Null
+    Write-Host "Importing SpireAdvisorMobileLink into Sts2MobileLauncher ($Package)..."
+    & $AdbPath shell "am start -W -n $Package/com.godot.game.DebugAutomationActivity --es token $token --es run_id $runImport --es command configure --es mod_paths $remoteZip --es mods_enabled true --es mods_enable SpireAdvisorMobileLink --es open_settings true" | Out-Null
 
     for ($i = 0; $i -lt 20; $i++) {
         Start-Sleep -Seconds 1
@@ -65,7 +65,7 @@ try {
     }
 
     & $AdbPath shell "am force-stop $Package"
-    & $AdbPath shell "am start -W -n $Package/com.godot.game.DebugAutomationActivity --es token $token --es run_id $runEnable --es command configure --es mods_enabled true --es mods_enable SpireAdvisor --es open_settings true" | Out-Null
+    & $AdbPath shell "am start -W -n $Package/com.godot.game.DebugAutomationActivity --es token $token --es run_id $runEnable --es command configure --es mods_enabled true --es mods_enable SpireAdvisorMobileLink --es open_settings true" | Out-Null
 
     $finalObj = $null
     for ($i = 0; $i -lt 15; $i++) {
@@ -84,7 +84,7 @@ try {
         throw "Launcher enable automation did not succeed."
     }
 
-    $saEntry = $finalObj.details.mods | Where-Object { $_.id -eq "SpireAdvisor" }
+    $saEntry = $finalObj.details.mods | Where-Object { $_.id -eq "SpireAdvisorMobileLink" }
     Write-Host "Installed & enabled: $($saEntry.display_name) v$($saEntry.version) (enabled=$($saEntry.enabled))"
 
     if ($LaunchGame) {

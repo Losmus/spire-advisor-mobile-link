@@ -25,7 +25,8 @@ $manifest = Join-Path $repoDir "mod\SpireAdvisor.json"
 $vocabDir = Join-Path $repoDir "vocab"
 $cfgTemplate = Join-Path $repoDir "config\SpireAdvisor.config.mobile.example.json"
 $distRoot = Join-Path $repoDir "dist"
-$stageMod = Join-Path $distRoot "SpireAdvisor"
+$modId = "SpireAdvisorMobileLink"
+$stageMod = Join-Path $distRoot $modId
 $zipPath = Join-Path $distRoot "SpireAdvisor-Mobile-LAN.zip"
 
 function Find-SteamGame {
@@ -93,7 +94,7 @@ if (-not [string]::IsNullOrWhiteSpace($PrebuiltDll)) {
     if ($LASTEXITCODE -ne 0) {
         throw "dotnet build failed (exit $LASTEXITCODE). Install .NET 9 SDK + mod/refs/*.dll, or pass -FromSteamMod."
     }
-    $dllSource = Join-Path $repoDir "mod\bin\Release\net9.0\SpireAdvisor.dll"
+    $dllSource = Join-Path $repoDir "mod\bin\Release\net9.0\$modId.dll"
 }
 
 if (Test-Path -LiteralPath $distRoot) {
@@ -101,8 +102,8 @@ if (Test-Path -LiteralPath $distRoot) {
 }
 New-Item -ItemType Directory -Force -Path (Join-Path $stageMod "vocab\v01131") | Out-Null
 
-Copy-Item -LiteralPath $dllSource -Destination (Join-Path $stageMod "SpireAdvisor.dll") -Force
-Copy-Item -LiteralPath $manifest -Destination (Join-Path $stageMod "SpireAdvisor.json") -Force
+Copy-Item -LiteralPath $dllSource -Destination (Join-Path $stageMod "$modId.dll") -Force
+Copy-Item -LiteralPath $manifest -Destination (Join-Path $stageMod "$modId.json") -Force
 
 foreach ($vf in @("vocab.json", "catalog.json", "removal-ratings.json", "fair-localization-eng.json")) {
     Copy-Item -LiteralPath (Join-Path $vocabDir $vf) -Destination (Join-Path $stageMod "vocab\$vf") -Force
@@ -120,7 +121,7 @@ $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
 
 $tmpArchiveStage = Join-Path $distRoot "_zip_stage"
 New-Item -ItemType Directory -Force -Path $tmpArchiveStage | Out-Null
-Copy-Item -LiteralPath $stageMod -Destination (Join-Path $tmpArchiveStage "SpireAdvisor") -Recurse -Force
+Copy-Item -LiteralPath $stageMod -Destination (Join-Path $tmpArchiveStage $modId) -Recurse -Force
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 [System.IO.Compression.ZipFile]::CreateFromDirectory($tmpArchiveStage, $zipPath)
 Remove-Item -LiteralPath $tmpArchiveStage -Recurse -Force

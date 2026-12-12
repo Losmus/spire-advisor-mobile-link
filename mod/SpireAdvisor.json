@@ -1,8 +1,8 @@
 {
-  "id": "SpireAdvisor",
-  "name": "SpireAdvisor — AI Advisor & Auto-Play",
-  "author": "YuuLuo",
-  "description": "Real-time AI decision advisor & watchable auto-play for Slay the Spire 2 (v0.115.0). Bundles the local Python inference server with automatic start/stop on game launch/exit, Top-K highlights, and an in-game settings menu (F11). Read-only by default; never modifies saves or RNG.",
+  "id": "SpireAdvisorMobileLink",
+  "name": "SpireAdvisor Mobile Link (尖塔顾问·手机连线版)",
+  "author": "YuuLuo (upstream), Mobile Link fork",
+  "description": "Unofficial thin Android LAN client derived from YuuLuo/spire-advisor (MIT) for Slay the Spire 2 (v0.115.0). Does NOT run AI models locally on phone — connects over LAN TCP to a PC running advisor_server.py. Includes standalone LAN settings panel, zero-server-change auto-discovery, fixed row-2 touch toolbar, and touch drag. Read-only by default; never modifies saves or RNG.",
   "version": "1.9.0",
   "has_pck": false,
   "has_dll": true,

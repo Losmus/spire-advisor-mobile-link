@@ -4,7 +4,7 @@
 >
 > ⚠️ **注意**：本 Mod **不在手机本地运行 AI 模型**，手机端仅负责采集公开游戏状态帧并渲染 UI，推理算力由同一局域网下的 PC 服务端提供。
 
-基于上游开源项目 [YuuLuo/spire-advisor](https://github.com/YuuLuo/spire-advisor)（`v1.9.0` / 适配《杀戮尖塔2》`v0.115.0`，upstream commit `e4e55d5c`）构建。当前仓库保存已真机验证跑通的**精简基线版客户端源码与自动化打包/ADB 部署工具链**。
+基于上游开源项目 [YuuLuo/spire-advisor](https://github.com/YuuLuo/spire-advisor)（`v1.9.0` / 适配《杀戮尖塔2》`v0.115.0`，upstream commit `e4e55d5c`）构建。这是一个**非官方移动端局域网连线适配分支（Mod ID: `SpireAdvisorMobileLink`）**，所有移动端功能均已独立放置在 `mod/src/MobileLink/` 下，原版 `SettingsPanel.cs` 保持零改动，方便后续同步上游更新。
 
 ---
 
@@ -58,7 +58,9 @@ powershell -ExecutionPolicy Bypass -File .\scripts\start_pc_lan_server.ps1
   powershell -ExecutionPolicy Bypass -File .\scripts\package_mobile_mod.ps1 -ServerHost 192.168.1.3
   ```
 
-产物输出至 `dist\SpireAdvisor-Mobile-LAN.zip`（已剔除电脑端 `server/` 目录，仅保留 `SpireAdvisor.dll`、`SpireAdvisor.json`、`vocab/` 与预填好局域网 IP 的 `SpireAdvisor.config.json`）。
+产物输出至 `dist\SpireAdvisor-Mobile-LAN.zip`（已剔除电脑端 `server/` 目录，内含 `SpireAdvisorMobileLink.dll`、`SpireAdvisorMobileLink.json`、`vocab/` 与预填好局域网 IP 的 `SpireAdvisor.config.json`）。
+
+> **迁移提示**：由于 Mod ID 已从 `SpireAdvisor` 独立为 `SpireAdvisorMobileLink`，若手机里之前装过旧版 `SpireAdvisor`，请在 `Sts2MobileLauncher` 中卸载或关闭旧条目后再启用新条目。
 
 ### 3. 安装到手机 `Sts2MobileLauncher`
 
@@ -70,17 +72,19 @@ powershell -ExecutionPolicy Bypass -File .\scripts\start_pc_lan_server.ps1
 
 ---
 
-## 后续移动端改造计划（Roadmap）
+## 已完成与后续计划（Roadmap）
 
-- [ ] **游戏内直改电脑 IP 与局域网自动发现**：在 `⚙ 设置` 面板中增加 `server_host:server_port` 软键盘输入框与 UDP 局域网一键搜电脑，告别路由器换 IP 后手改配置文件
-- [ ] **未连接状态防误会提示**：未连上电脑时在 HUD 明确提示「未连接电脑算力端：请在电脑启动服务端并在 `⚙` 中填写电脑 IP」
-- [ ] **原生触控快捷栏**：在 HUD / 迷你悬浮条上直接提供 `✨ 高亮(F6)`、`👆 单步辅助(F9)`、`🤖 自动爬塔(F10)` 触控按钮，并补齐 `InputEventScreenTouch` / `InputEventScreenDrag` 兼容与小屏热区放大
-- [ ] **词表资源内嵌兜底**：支持将 `vocab/*.json` 内嵌或兼容更多安卓加载器路径，独立Mod ID（`SpireAdvisorMobileLink`）避免双端同装冲突
+- [x] **独立连线设置菜单与热切 IP/端口**：独立 `MobileLinkPanel`（原版 `SettingsPanel.cs` 零改动），支持软键盘输入、`IP:端口` 粘贴拆分、即时重连与主菜单实时状态同步
+- [x] **零服务端改动局域网自动发现**：独立 `LanDiscovery.cs` 使用 TCP `/24` 并发 `hello` 握手自动搜索电脑（支持默认端口 `47800` 回退）
+- [x] **未连接状态防误会提示**：未连上电脑时明确提示 AI 运行在 PC 端，并提供配置 IP / 自动搜索 / 立即重连快捷按钮
+- [x] **固定第二行触控工具栏**：独立 `MobileTouchBar.cs`，在展开与折叠态下均固定于第二行（`LAN ●/○`、`高亮 ●/○`、`自动 ●/○` 严格二态 + 实心 `单步` 主按钮），补齐原生触控拖拽与 `ScanState.Auto` 搜刮界面 `单步` 执行
+- [x] **独立 Mod ID 与防火墙提示**：`SpireAdvisorMobileLink` 避免双端同装冲突，`start_pc_lan_server.ps1` 增加端口占用预检与 Windows 防火墙入站提示
+- [ ] **词表资源内嵌兜底（按需）**：若未来出现从内存加载 DLL 的安卓加载器，再为 `vocab/*.json` 增加内嵌资源回退
 
 ---
 
 ## 致谢与开源协议
 
-- 上游核心架构与推理模型来自 [YuuLuo/spire-advisor](https://github.com/YuuLuo/spire-advisor) 与 [YuuLuo/spirenet](https://github.com/YuuLuo/spirenet)
+- 上游核心架构与推理模型来自 [YuuLuo/spire-advisor](https://github.com/YuuLuo/spire-advisor) 与 [YuuLuo/spirenet](https://github.com/YuuLuo/spirenet)（感谢原作者开源）
 - 安卓运行环境支持来自 [ModinMobileSTS/Sts2MobileLauncher](https://github.com/ModinMobileSTS/Sts2MobileLauncher)
-- 本项目遵循 [MIT License](LICENSE) 开源。
+- 本项目为非官方移动端局域网连线适配分支，遵循 [MIT License](LICENSE) 开源并完整保留上游版权声明。

@@ -7,7 +7,7 @@
     <TargetFramework>net9.0</TargetFramework>
     <Nullable>enable</Nullable>
     <LangVersion>latest</LangVersion>
-    <AssemblyName>SpireAdvisor</AssemblyName>
+    <AssemblyName>SpireAdvisorMobileLink</AssemblyName>
     <RootNamespace>SpireAdvisor</RootNamespace>
     <ImplicitUsings>disable</ImplicitUsings>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>

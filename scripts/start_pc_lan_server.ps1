@@ -82,6 +82,19 @@ foreach ($ip in $lanIps) {
 }
 Write-Host "============================================================" -ForegroundColor Cyan
 
+# Lightweight Windows Firewall inbound check (non-blocking; prints copy-paste command if blocked).
+try {
+    $hasRule = Get-NetFirewallRule -Direction Inbound -Action Allow -Enabled True -ErrorAction SilentlyContinue |
+        Get-NetFirewallPortFilter -ErrorAction SilentlyContinue |
+        Where-Object { $_.Protocol -eq "TCP" -and ($_.LocalPort -eq "$Port" -or $_.LocalPort -eq "Any") } |
+        Select-Object -First 1
+    if (-not $hasRule) {
+        Write-Host ("[Hint] No explicit Windows Firewall inbound allow rule found for TCP port {0}." -f $Port) -ForegroundColor Yellow
+        Write-Host ("       If your phone cannot connect, run in Admin PowerShell:") -ForegroundColor Yellow
+        Write-Host ("       netsh advfirewall firewall add rule name=`"SpireAdvisor LAN $Port`" dir=in action=allow protocol=TCP localport=$Port") -ForegroundColor Yellow
+    }
+} catch { }
+
 $existing = Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1
 if ($existing) {
     $proc = Get-Process -Id $existing.OwningProcess -ErrorAction SilentlyContinue
