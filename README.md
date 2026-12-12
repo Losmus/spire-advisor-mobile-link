@@ -16,7 +16,9 @@ spire-advisor-mobile-link/
 ├── CLAUDE.md                       # Claude Code 等工具自动引导入口（指向 AGENTS.md）
 ├── docs/
 │   ├── ARCHITECTURE_AND_PROTOCOL.md # 双端数据流、TCP 二进制帧协议与 Sts2MobileLauncher 真机环境细节
-│   └── ROADMAP_AND_TASKS.md        # P0/P1/P2 任务拆解书（精确到待修改类/方法的设计蓝图与验收标准）
+│   ├── ROADMAP_AND_TASKS.md         # 任务拆解与进度汇总
+│   ├── 远程使用教程-Tailscale.md     # 出门在外远程连家里电脑教程（中文，免费 Tailscale 方案）
+│   └── REMOTE_PLAY_GUIDE_TAILSCALE.md # Remote play guide via Tailscale (English)
 ├── mod/                            # C# (.NET 9 / Godot 4) 客户端 Mod 源码（v1.9.0 基线）
 │   ├── src/                        # Entry, Config, Advisor, Decisions, Game, Net, Ui
 │   ├── HostSrc/                    # 公开状态编码器 ObsEncoder
