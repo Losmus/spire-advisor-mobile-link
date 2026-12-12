@@ -55,7 +55,7 @@ public sealed class CustomSpeedPreset
 public sealed class Config
 {
     [JsonPropertyName("server_host")] public string ServerHost { get; set; } = "127.0.0.1";
-    [JsonPropertyName("server_port")] public int ServerPort { get; set; } = 47800;
+    [JsonPropertyName("server_port")] public int ServerPort { get; set; } = 47811;
     [JsonPropertyName("auto_manage_server")] public bool AutoManageServer { get; set; } = false;
     [JsonPropertyName("models_dir")] public string ModelsDir { get; set; } = "";
     [JsonPropertyName("selected_model")] public string SelectedModel { get; set; } = "auto";
@@ -243,7 +243,7 @@ public sealed class Config
     public void ClampTimings()
     {
         ServerHost = string.IsNullOrWhiteSpace(ServerHost) ? "127.0.0.1" : ServerHost.Trim();
-        ServerPort = ServerPort is >= 1 and <= 65535 ? ServerPort : 47800;
+        ServerPort = ServerPort is >= 1 and <= 65535 ? ServerPort : 47811;
         if (OperatingSystem.IsAndroid())
         {
             AutoManageServer = false;

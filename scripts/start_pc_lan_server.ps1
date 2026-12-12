@@ -1,5 +1,6 @@
 ﻿<#
-Start the PC SpireAdvisor Python TCP inference server bound to 0.0.0.0:47800 for LAN mobile connections.
+Start the PC SpireAdvisor Python TCP inference server bound to 0.0.0.0:47811 for LAN mobile connections.
+Uses dedicated port 47811 by default so it never conflicts with PC SpireAdvisor (47800).
 Reuses the server and .pt models already installed by SpireAdvisor on this PC.
 
 Usage:
@@ -7,7 +8,7 @@ Usage:
 #>
 param(
     [string]$Bind = "0.0.0.0",
-    [int]$Port = 47800,
+    [int]$Port = 47811,
     [string]$Device = "auto",
     [string]$GameDir = "",
     [string]$ModelsDir = ""

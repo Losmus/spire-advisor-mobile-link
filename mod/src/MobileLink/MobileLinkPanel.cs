@@ -14,6 +14,7 @@ namespace SpireAdvisor.MobileLink;
 /// </summary>
 public sealed class MobileLinkPanel : IDisposable
 {
+    private const int DefaultMobilePort = 47811;
     private readonly Config _cfg;
     private readonly string _configPath;
     private readonly float _scale;
@@ -109,7 +110,7 @@ public sealed class MobileLinkPanel : IDisposable
         _hostInput.TextSubmitted += _ => ApplyEndpoint();
         endpointRow.AddChild(_hostInput);
 
-        _portInput = MakeLineEdit(_cfg.ServerPort.ToString(), "47800", 5, expand: false, accent, accentDim);
+        _portInput = MakeLineEdit(_cfg.ServerPort.ToString(), "47811", 5, expand: false, accent, accentDim);
         _portInput.CustomMinimumSize = new Vector2(88f * _scale, 36f * _scale);
         _portInput.TextSubmitted += _ => ApplyEndpoint();
         endpointRow.AddChild(_portInput);
@@ -195,12 +196,12 @@ public sealed class MobileLinkPanel : IDisposable
             try
             {
                 ip = await LanDiscovery.FindServerAsync(port, preferred, cts.Token).ConfigureAwait(false);
-                if (string.IsNullOrEmpty(ip) && port != 47800 && !cts.IsCancellationRequested)
+                if (string.IsNullOrEmpty(ip) && port != DefaultMobilePort && !cts.IsCancellationRequested)
                 {
-                    ip = await LanDiscovery.FindServerAsync(47800, preferred, cts.Token).ConfigureAwait(false);
+                    ip = await LanDiscovery.FindServerAsync(DefaultMobilePort, preferred, cts.Token).ConfigureAwait(false);
                     if (!string.IsNullOrEmpty(ip))
                     {
-                        hitPort = 47800;
+                        hitPort = DefaultMobilePort;
                     }
                 }
             }
@@ -252,7 +253,7 @@ public sealed class MobileLinkPanel : IDisposable
             }
             else
             {
-                string portsHint = _discoverPort == 47800 ? "47800" : $"{_discoverPort} / 47800";
+                string portsHint = _discoverPort == DefaultMobilePort ? $"{DefaultMobilePort}" : $"{_discoverPort} / {DefaultMobilePort}";
                 ShowToast(zh ? $"未找到开放 {portsHint} 端口的电脑，请确认已启动 start_pc_lan_server.bat 且在同一 Wi-Fi" : $"No PC server found on port {portsHint}. Check start_pc_lan_server.bat and Wi-Fi.", Hud.Bad, durationMs: 4200);
             }
         }
@@ -311,7 +312,7 @@ public sealed class MobileLinkPanel : IDisposable
         }
         if (!int.TryParse(rawPort, out int port) || port is < 1 or > 65535)
         {
-            ShowToast(zh ? "端口必须是 1~65535 之间的数字（默认 47800）" : "Port must be between 1 and 65535 (default 47800)", new Color(0.95f, 0.45f, 0.45f));
+            ShowToast(zh ? "端口必须是 1~65535 之间的数字（默认 47811）" : "Port must be between 1 and 65535 (default 47811)", new Color(0.95f, 0.45f, 0.45f));
             return;
         }
 

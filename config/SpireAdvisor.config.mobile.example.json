@@ -1,6 +1,6 @@
 {
   "server_host": "192.168.1.100",
-  "server_port": 47800,
+  "server_port": 47811,
   "auto_manage_server": false,
   "models_dir": "",
   "selected_model": "auto",

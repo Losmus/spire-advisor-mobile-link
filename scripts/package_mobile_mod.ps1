@@ -12,7 +12,7 @@ Usage:
 #>
 param(
     [string]$ServerHost = "",
-    [int]$ServerPort = 47800,
+    [int]$ServerPort = 47811,
     [switch]$FromSteamMod,
     [string]$PrebuiltDll = "",
     [string]$RefsDir = ""
