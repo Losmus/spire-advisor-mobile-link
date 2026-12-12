@@ -122,8 +122,23 @@ $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
 $tmpArchiveStage = Join-Path $distRoot "_zip_stage"
 New-Item -ItemType Directory -Force -Path $tmpArchiveStage | Out-Null
 Copy-Item -LiteralPath $stageMod -Destination (Join-Path $tmpArchiveStage $modId) -Recurse -Force
+Add-Type -AssemblyName System.IO.Compression
 Add-Type -AssemblyName System.IO.Compression.FileSystem
-[System.IO.Compression.ZipFile]::CreateFromDirectory($tmpArchiveStage, $zipPath)
+$zipStream = [System.IO.File]::Open($zipPath, [System.IO.FileMode]::Create)
+try {
+    $zipArchive = New-Object System.IO.Compression.ZipArchive($zipStream, [System.IO.Compression.ZipArchiveMode]::Create, $false)
+    try {
+        $stageFull = (Resolve-Path -LiteralPath $tmpArchiveStage).Path
+        foreach ($file in (Get-ChildItem -LiteralPath $stageFull -Recurse -File)) {
+            $rel = $file.FullName.Substring($stageFull.Length).TrimStart('\', '/') -replace '\\', '/'
+            [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zipArchive, $file.FullName, $rel, [System.IO.Compression.CompressionLevel]::Optimal) | Out-Null
+        }
+    } finally {
+        $zipArchive.Dispose()
+    }
+} finally {
+    $zipStream.Dispose()
+}
 Remove-Item -LiteralPath $tmpArchiveStage -Recurse -Force
 
 $zipSize = (Get-Item -LiteralPath $zipPath).Length
