@@ -34,6 +34,8 @@ public sealed class AdvisorLoop : IDisposable
     private readonly TopBarWinRate _topBarWinRate;
     private SettingsPanel _settings = null!;
     private MobileLinkPanel _mobileLink = null!;
+    private bool _lastLinkConnected;
+    private string _lastLinkEndpoint = "";
     private Highlighter _marks = null!;
     private bool _pendingUiRebuild;
     private readonly AutoPlay _autoPlay;
@@ -388,6 +390,14 @@ public sealed class AdvisorLoop : IDisposable
             _lastFrameMs = now;
             _settings.Tick(now);
             _mobileLink.Tick(now);
+            bool curConnected = _client.Connected;
+            string curEndpoint = $"{_client.Host}:{_client.Port}";
+            if (curConnected != _lastLinkConnected || curEndpoint != _lastLinkEndpoint)
+            {
+                _lastLinkConnected = curConnected;
+                _lastLinkEndpoint = curEndpoint;
+                ConnectionStatus(null);
+            }
             bool mismatchPaused = _autoPlay.Enabled && IsSevereCharacterMismatch();
             if (mismatchPaused != _autoPlayMismatchPaused)
             {
@@ -1511,6 +1521,7 @@ public sealed class AdvisorLoop : IDisposable
             _hud.SetQuickActions(new (string, Action)[]
             {
                 (zh ? "LAN 配置电脑 IP" : "LAN Server IP", () => _mobileLink.Show()),
+                (zh ? "自动搜索电脑" : "Auto-Find PC", () => { _mobileLink.Show(); _mobileLink.StartAutoDiscover(); }),
                 (zh ? "立即重连" : "Reconnect", () => _client.WakeReconnect()),
             });
             return;

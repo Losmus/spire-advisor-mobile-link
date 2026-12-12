@@ -1,4 +1,6 @@
 using System;
+using System.Threading;
+using System.Threading.Tasks;
 using Godot;
 using SpireAdvisor.Decisions;
 using SpireAdvisor.Ui;
@@ -23,11 +25,19 @@ public sealed class MobileLinkPanel : IDisposable
     private readonly Label _toastLabel;
     private readonly LineEdit _hostInput;
     private readonly LineEdit _portInput;
+    private readonly Button _discoverBtn;
 
     private bool _dragging;
     private Vector2 _dragOffset;
     private bool _positionedOnce;
     private double _toastClearMs;
+
+    private CancellationTokenSource? _discoverCts;
+    private bool _discovering;
+    private int _discoverPort;
+    private volatile bool _discoverDone;
+    private string? _discoveredIp;
+    private int _discoveredPort;
 
     /// <summary>Invoked when the user saves a valid PC server host/port and taps Connect.</summary>
     public Action<string, int>? EndpointChangeRequested;
@@ -122,6 +132,10 @@ public sealed class MobileLinkPanel : IDisposable
             ReconnectRequested?.Invoke();
         };
 
+        _discoverBtn = MakeButton(btnRow, zh ? "自动搜索电脑" : "Auto-Find PC", 13, new Color(0.45f, 0.84f, 0.56f, 0.16f), new Color(0.45f, 0.84f, 0.56f, 0.72f), Hud.Good);
+        _discoverBtn.CustomMinimumSize = new Vector2(0, 36f * _scale);
+        _discoverBtn.Pressed += StartAutoDiscover;
+
         Button dismissBtn = MakeButton(btnRow, zh ? "关闭" : "Close", 13, new Color(1f, 1f, 1f, 0.06f), new Color(accentDim, 0.45f), Hud.Muted);
         dismissBtn.CustomMinimumSize = new Vector2(0, 36f * _scale);
         dismissBtn.Pressed += Hide;
@@ -152,8 +166,97 @@ public sealed class MobileLinkPanel : IDisposable
         _layer.Visible = false;
     }
 
+    public void StartAutoDiscover()
+    {
+        if (_discovering) return;
+        bool zh = Labels.Chinese;
+        int port = _cfg.ServerPort;
+        if (int.TryParse((_portInput.Text ?? "").Trim(), out int parsedPort) && parsedPort is >= 1 and <= 65535)
+        {
+            port = parsedPort;
+        }
+        string preferred = (_hostInput.Text ?? _cfg.ServerHost ?? "").Trim();
+
+        _discovering = true;
+        _discoverPort = port;
+        _discoverDone = false;
+        _discoveredIp = null;
+        _discoveredPort = 0;
+        _discoverBtn.Disabled = true;
+        _discoverBtn.Text = zh ? "搜索中…" : "Scanning…";
+        ShowToast(zh ? $"正在扫描局域网端口 {port}…" : $"Scanning LAN port {port}…", new Color(0.95f, 0.80f, 0.40f), durationMs: 6000);
+
+        CancellationTokenSource cts = new CancellationTokenSource();
+        _discoverCts = cts;
+        Task.Run(async () =>
+        {
+            string? ip = null;
+            int hitPort = port;
+            try
+            {
+                ip = await LanDiscovery.FindServerAsync(port, preferred, cts.Token).ConfigureAwait(false);
+                if (string.IsNullOrEmpty(ip) && port != 47800 && !cts.IsCancellationRequested)
+                {
+                    ip = await LanDiscovery.FindServerAsync(47800, preferred, cts.Token).ConfigureAwait(false);
+                    if (!string.IsNullOrEmpty(ip))
+                    {
+                        hitPort = 47800;
+                    }
+                }
+            }
+            catch { }
+            finally
+            {
+                Volatile.Write(ref _discoveredIp, ip);
+                Volatile.Write(ref _discoveredPort, hitPort);
+                _discoverDone = true;
+            }
+        });
+    }
+
     public void Tick(double nowMs)
     {
+        if (_discoverDone)
+        {
+            _discoverDone = false;
+            _discovering = false;
+            string? found = Volatile.Read(ref _discoveredIp);
+            int foundPort = Volatile.Read(ref _discoveredPort);
+            if (foundPort is < 1 or > 65535) foundPort = _discoverPort;
+            _discoverCts?.Dispose();
+            _discoverCts = null;
+
+            bool zh = Labels.Chinese;
+            _discoverBtn.Disabled = false;
+            _discoverBtn.Text = zh ? "自动搜索电脑" : "Auto-Find PC";
+
+            if (!string.IsNullOrEmpty(found))
+            {
+                bool fallbackToDefault = foundPort != _discoverPort;
+                _cfg.ServerHost = found;
+                _cfg.ServerPort = foundPort;
+                _cfg.ClampTimings();
+                try { _cfg.Save(_configPath); }
+                catch (Exception e) { Log.Warn("failed to save discovered endpoint: " + e.Message); }
+
+                _hostInput.Text = _cfg.ServerHost;
+                _portInput.Text = _cfg.ServerPort.ToString();
+                SetConnectionStatus(false, _cfg.ServerHost, _cfg.ServerPort, zh ? "正在连接…" : "connecting…");
+                ShowToast(
+                    fallbackToDefault
+                        ? (zh ? $"端口 {_discoverPort} 未找到，已自动回退到默认端口并找到 {found}:{foundPort}！" : $"Not found on {_discoverPort}; found PC on default port {found}:{foundPort}!")
+                        : (zh ? $"已找到电脑 {found}:{foundPort}，正在连接…" : $"Found PC {found}:{foundPort}, connecting…"),
+                    Hud.Good,
+                    durationMs: 3600);
+                EndpointChangeRequested?.Invoke(_cfg.ServerHost, _cfg.ServerPort);
+            }
+            else
+            {
+                string portsHint = _discoverPort == 47800 ? "47800" : $"{_discoverPort} / 47800";
+                ShowToast(zh ? $"未找到开放 {portsHint} 端口的电脑，请确认已启动 start_pc_lan_server.bat 且在同一 Wi-Fi" : $"No PC server found on port {portsHint}. Check start_pc_lan_server.bat and Wi-Fi.", Hud.Bad, durationMs: 4200);
+            }
+        }
+
         if (_toastClearMs > 0 && nowMs >= _toastClearMs)
         {
             _toastClearMs = 0;
@@ -276,13 +379,35 @@ public sealed class MobileLinkPanel : IDisposable
         }
         else if (e is InputEventMouseMotion mm && _dragging)
         {
-            Vector2 vp = _panel.GetViewportRect().Size;
-            Vector2 sz = _panel.Size;
-            Vector2 next = mm.GlobalPosition - _dragOffset;
-            _panel.Position = new Vector2(
-                Math.Clamp(next.X, 8f, Math.Max(8f, vp.X - sz.X - 8f)),
-                Math.Clamp(next.Y, 8f, Math.Max(8f, vp.Y - sz.Y - 8f)));
+            MovePanelTo(mm.GlobalPosition - _dragOffset);
         }
+        else if (e is InputEventScreenTouch st)
+        {
+            Vector2 globalPos = _panel.GlobalPosition + st.Position;
+            if (st.Pressed)
+            {
+                _dragging = true;
+                _dragOffset = globalPos - _panel.Position;
+            }
+            else
+            {
+                _dragging = false;
+            }
+        }
+        else if (e is InputEventScreenDrag sd && _dragging)
+        {
+            Vector2 globalPos = _panel.GlobalPosition + sd.Position;
+            MovePanelTo(globalPos - _dragOffset);
+        }
+    }
+
+    private void MovePanelTo(Vector2 next)
+    {
+        Vector2 vp = _panel.GetViewportRect().Size;
+        Vector2 sz = _panel.Size;
+        _panel.Position = new Vector2(
+            Math.Clamp(next.X, 8f, Math.Max(8f, vp.X - sz.X - 8f)),
+            Math.Clamp(next.Y, 8f, Math.Max(8f, vp.Y - sz.Y - 8f)));
     }
 
     private static string DefaultFooterText() =>
@@ -362,6 +487,9 @@ public sealed class MobileLinkPanel : IDisposable
 
     public void Dispose()
     {
+        try { _discoverCts?.Cancel(); } catch { }
+        try { _discoverCts?.Dispose(); } catch { }
+        _discoverCts = null;
         if (GodotObject.IsInstanceValid(_layer))
         {
             _layer.QueueFree();
